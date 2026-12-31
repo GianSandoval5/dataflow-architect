@@ -1,0 +1,47 @@
+name: Azure contracts
+on:
+  push:
+    paths: ['infra/azure/**','cloud/**','tests/azure.sql','flow/lake.py','.github/workflows/azure.yml']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  terraform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.12.2
+      - run: |
+          cd infra/azure
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+          terraform test
+      - run: python3 cloud/build_notebook.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Databricks-Reconcile
+          path: work/Reconcile.py
+  sql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Exercise the Azure SQL procedure in disposable SQL Server
+        run: |
+          export MSSQL_SA_PASSWORD="Df9!$(openssl rand -hex 20)"
+          docker run --name sql -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD -d mcr.microsoft.com/mssql/server:2022-latest
+          sql() { docker exec -i -e SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" sql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b "$@"; }
+          for n in {1..45}; do
+            if sql -Q "SELECT 1" >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          sql -Q 'CREATE DATABASE dataflow'
+          sql -d dataflow < cloud/azure.sql
+          sql -d dataflow < tests/azure.sql
+      - if: always()
+        run: docker rm -f sql
