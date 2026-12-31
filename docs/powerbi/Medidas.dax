@@ -1,0 +1,14 @@
+// Crear una medida por bloque en una tabla llamada DataFlow.
+Operaciones = SUM(DataFlow[operations])
+
+Conciliadas = COALESCE(CALCULATE([Operaciones], KEEPFILTERS(DataFlow[status] = "ok")), 0)
+
+Por revisar = [Operaciones] - [Conciliadas]
+
+Porcentaje conciliado = DIVIDE([Conciliadas], [Operaciones])
+
+Saldo neto PEN = DIVIDE(SUM(DataFlow[delta_cents]), 100)
+
+Diferencia absoluta PEN = DIVIDE(SUM(DataFlow[absolute_cents]), 100)
+
+Copias omitidas = SUM(DataFlow[duplicates])
