@@ -7,5 +7,5 @@ if [ ! -e .env.archive ]; then
 fi
 ARCHIVE_SECRET=$(cat .env.archive)
 export ARCHIVE_SECRET
-docker compose -f compose.yaml -f archive.yaml up -d minio
+docker compose -f compose.yaml -f archive.yaml up -d storage
 docker compose -f compose.yaml -f archive.yaml run --rm --no-deps archive

@@ -1,16 +1,15 @@
 services:
-  minio:
-    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
-    command: server /data
+  storage:
+    image: rustfs/rustfs:1.1.0
     environment:
-      MINIO_ROOT_USER: archive-admin
-      MINIO_ROOT_PASSWORD: ${ARCHIVE_SECRET:?Define ARCHIVE_SECRET}
+      RUSTFS_ACCESS_KEY: archive-admin
+      RUSTFS_SECRET_KEY: ${ARCHIVE_SECRET:?Define ARCHIVE_SECRET}
     volumes:
       - snapshots:/data
   archive:
     image: apache/airflow:3.1.5-python3.12
     depends_on:
-      minio:
+      storage:
         condition: service_started
       batch:
         condition: service_completed_successfully

@@ -1,4 +1,4 @@
-"""Manual Airflow DAG. Gate the local Gold export before archiving in MinIO."""
+"""Manual Airflow DAG. Gate the local Gold export before archiving in RustFS."""
 
 from datetime import datetime, timezone
 
@@ -48,7 +48,7 @@ def dataflow_archive():
             raise ValueError("Snapshot changed during audit")
         client = boto3.client(
             "s3",
-            endpoint_url="http://minio:9000",
+            endpoint_url="http://storage:9000",
             region_name="us-east-1",
             aws_access_key_id="archive-admin",
             aws_secret_access_key=os.environ["ARCHIVE_SECRET"],
