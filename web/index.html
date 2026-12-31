@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="es-PE">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>DataFlow Architect · Conciliación</title>
+  <style>
+    [hidden] {
+      display: none !important;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f4f7fc;
+      color: #112644;
+      font:
+        15px/1.45 system-ui,
+        -apple-system,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    header {
+      background: #102445;
+      color: white;
+    }
+    header > div,
+    main {
+      width: min(1216px, 93vw);
+      margin: auto;
+    }
+    header > div,
+    .row,
+    nav,
+    .logo,
+    button,
+    .legend,
+    .filters,
+    .ring {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header > div,
+    .row {
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    header > div {
+      padding: 19px 0;
+    }
+    .logo {
+      font-weight: 720;
+      font-size: 21px;
+      letter-spacing: -0.7px;
+    }
+    .logo span {
+      color: #96b8ed;
+      font-weight: 420;
+    }
+    .badge {
+      color: #a2f1db;
+      font-size: 13px;
+      background: #173f52;
+      padding: 6px 13px;
+      border-radius: 22px;
+    }
+    main {
+      padding: 24px 0 40px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(24px, 3vw, 33px);
+      letter-spacing: -1.15px;
+    }
+    h2 {
+      font-size: 17px;
+      letter-spacing: -0.4px;
+    }
+    small,
+    p,
+    th,
+    label,
+    .legend {
+      font-size: 13px;
+      color: #526681;
+    }
+    p {
+      margin-top: 4px;
+    }
+    nav {
+      gap: 22px;
+      border-bottom: 1px solid #d7e0ee;
+      margin: 12px 0 19px;
+    }
+    button,
+    input {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 9px;
+      color: inherit;
+      border: 1px solid #d7e0ee;
+      background: white;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+    button {
+      font-weight: 600;
+    }
+    button:hover {
+      background: #e7efff;
+    }
+    nav button {
+      border: none;
+      border-radius: 0;
+      background: none;
+      padding: 13px 1px;
+      color: #51637e;
+      border-bottom: 3px solid transparent;
+    }
+    nav .on {
+      color: #1759dc;
+      border-color: #2563eb;
+    }
+    #csv {
+      background: #225ee3;
+      color: white;
+      border: 0;
+      padding: 12px 17px;
+    }
+    #csv:hover {
+      background: #1348b9;
+    }
+    .filters {
+      margin: 0 0 18px;
+      flex-wrap: wrap;
+    }
+    .filters label {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+    }
+    #reset {
+      color: #225ee3;
+    }
+    .grid,
+    .charts {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 15px;
+      margin-bottom: 16px;
+    }
+    article {
+      background: white;
+      box-shadow: 0 3px 5px #183c7510;
+      border: 1px solid #dfe6f0;
+      border-radius: 16px;
+      padding: 20px;
+      min-width: 0;
+    }
+    .num {
+      font-size: clamp(22px, 2.1vw, 32px);
+      font-weight: 680;
+      letter-spacing: -0.85px;
+      line-height: 1.25;
+      margin: 9px 0 6px;
+      overflow-wrap: anywhere;
+    }
+    #cards article:nth-child(2) .num {
+      color: #007f6b;
+    }
+    #cards article:nth-child(3) .num {
+      color: #af5004;
+    }
+    .charts {
+      grid-template-columns: minmax(0, 1.75fr) minmax(340px, 1fr);
+    }
+    .legend {
+      font-size: 12px;
+      gap: 6px;
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: #3772e6;
+      margin-right: 5px;
+    }
+    .anomaly {
+      background: #f8a440;
+    }
+    .bars {
+      height: 152px;
+      display: flex;
+      gap: 1%;
+      align-items: end;
+      background: repeating-linear-gradient(
+        to top,
+        #e5ecf5 0 1px,
+        transparent 1px 25%
+      );
+      margin: 21px 0 6px;
+    }
+    .bar {
+      padding: 0;
+      border: none;
+      border-radius: 4px 4px 0 0;
+      width: 100%;
+      max-width: 55px;
+      margin: 0 auto;
+      min-height: 3px;
+      z-index: 1;
+    }
+    .bar:hover,
+    .bar:focus {
+      background: #152e58;
+    }
+    #hint {
+      font-size: 12px;
+      margin-top: 11px;
+      color: #526681;
+    }
+    .mix {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      margin: 30px auto 18px;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .ring {
+      border-radius: 50%;
+      height: 152px;
+      width: 152px;
+      justify-content: center;
+    }
+    .ring div {
+      border-radius: 50%;
+      background: white;
+      width: 118px;
+      height: 118px;
+      display: grid;
+      align-content: center;
+      text-align: center;
+    }
+    .ring b {
+      font-size: 24px;
+      letter-spacing: -1px;
+    }
+    #key {
+      min-width: 148px;
+      flex: 1;
+      max-width: 280px;
+    }
+    #key .row {
+      font-size: 12px;
+      margin: 15px 0;
+      gap: 5px;
+    }
+    .scroll {
+      overflow: auto;
+      margin-top: 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+      white-space: nowrap;
+      font-size: 14px;
+    }
+    td,
+    th {
+      padding: 12px;
+      border-bottom: 1px solid #e7edf6;
+    }
+    th {
+      background: #f5f8fd;
+      font-weight: 550;
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    tfoot {
+      font-weight: bold;
+    }
+    footer {
+      color: #5f748f;
+      margin: 18px 0;
+      font-size: 12px;
+    }
+    .explain {
+      line-height: 1.7;
+      max-width: 80ch;
+      margin-top: 15px;
+    }
+    @media (max-width: 950px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .charts {
+        display: block;
+      }
+      .charts article {
+        margin-bottom: 14px;
+      }
+    }
+    @media (max-width: 560px) {
+      .badge {
+        font-size: 11px;
+      }
+      .logo {
+        font-size: 17px;
+        gap: 6px;
+      }
+      .logo span {
+        display: none;
+      }
+      main {
+        padding: 17px 0;
+      }
+      .grid {
+        gap: 9px;
+      }
+      .num {
+        font-size: 20px;
+      }
+      small,
+      nav button {
+        font-size: 12px;
+      }
+      nav {
+        gap: 14px;
+      }
+      article {
+        padding: 13px;
+      }
+      .filters {
+        gap: 6px;
+      }
+      .filters label {
+        display: grid;
+        gap: 3px;
+      }
+      .filters input {
+        width: 130px;
+        padding: 7px 3px;
+      }
+      #reset {
+        align-self: end;
+      }
+      .mix {
+        margin: 14px 0;
+      }
+      .ring {
+        height: 130px;
+        width: 130px;
+      }
+      .ring div {
+        width: 103px;
+        height: 103px;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <div class="logo">
+        <svg width="37" height="34" viewBox="0 0 40 36" aria-hidden="true">
+          <path fill="#387cff" d="M1 24L20 14L39 24L20 35Z" />
+          <path fill="#70caff" d="M1 17L20 7L39 17L20 28Z" />
+          <path fill="#a9f6ea" d="M1 10L20 0L39 10L20 20Z" /></svg
+        >DataFlow <span>Architect</span>
+      </div>
+      <div class="badge" id="mode"></div>
+    </div>
+  </header>
+  <main>
+    <div class="row">
+      <div>
+        <h1>Conciliación de pagos</h1>
+        <p>Comparación de billetera y banco en soles peruanos</p>
+      </div>
+      <button id="csv">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 20 20"
+          stroke="currentColor"
+          stroke-width="1.8"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path d="M10 1V13 M5 8L10 13L15 8 M2 13V18H18V13" /></svg
+        >Exportar resumen CSV
+      </button>
+    </div>
+    <nav>
+      <button class="on">Resumen</button><button>Calidad de datos</button
+      ><button>Casos de muestra</button>
+    </nav>
+    <section>
+      <div class="filters">
+        <label>Desde <input id="from" type="date" /></label
+        ><label>Hasta <input id="to" type="date" /></label
+        ><button id="reset">Todo</button>
+      </div>
+      <div id="empty" role="status"></div>
+      <div id="results">
+        <div class="grid" id="cards"></div>
+        <div class="charts">
+          <article>
+            <div class="row">
+              <h2>Volumen diario</h2>
+              <div class="legend">
+                <i class="dot"></i>Operaciones　<i class="dot anomaly"></i>Día
+                atípico
+              </div>
+            </div>
+            <div id="bars" class="bars"></div>
+            <div class="row" id="scale"></div>
+            <div id="hint" aria-live="polite"></div>
+          </article>
+          <article>
+            <h2>Composición de las diferencias</h2>
+            <div class="mix">
+              <div id="ring" class="ring"></div>
+              <div id="key"></div>
+            </div>
+            <p>Se cuentan identificadores únicos pendientes de revisión.</p>
+          </article>
+        </div>
+        <article>
+          <h2>Balance por estado</h2>
+          <p>El saldo neto resta el importe del banco al de la billetera.</p>
+          <div class="scroll" id="balance"></div>
+        </article>
+      </div>
+    </section>
+    <section hidden>
+      <div class="grid" id="quality"></div>
+      <article>
+        <h2>Filas en cuarentena</h2>
+        <div id="causes"></div>
+        <p class="explain">
+          Si una fuente reporta dos versiones distintas para un identificador,
+          se aíslan todas sus filas en ambas fuentes. Las copias idénticas de
+          operaciones válidas se cuentan una sola vez. Estas cifras abarcan el
+          lote completo.
+        </p>
+        <h2 style="margin-top: 24px">Días atípicos</h2>
+        <p id="ml" class="explain"></p>
+      </article>
+    </section>
+    <section hidden>
+      <article>
+        <h2>Operaciones por revisar</h2>
+        <p>
+          Primeros 50 casos del lote ordenados por fecha, estado e
+          identificador. El detalle completo está en la tabla Delta gold/detail.
+        </p>
+        <div class="scroll" id="examples"></div>
+      </article>
+    </section>
+    <footer>
+      DataFlow Architect · Gian Sandoval　 /　 PySpark + Delta Lake
+    </footer>
+  </main>
+  <script>
+    const d = /*DATAFLOW*/ null;
+    const $ = (id) => document.getElementById(id),
+      fmt = (n) => n.toLocaleString("es-PE"),
+      money = (n) =>
+        "S/ " +
+        (n / 100).toLocaleString("es-PE", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }),
+      date = (s) => s.split("-").reverse().join("/"),
+      sum = (a, k) => a.reduce((s, r) => s + r[k], 0),
+      states = {
+        ok: "Conciliadas",
+        mismatch: "Monto distinto",
+        wallet_only: "Solo billetera",
+        bank_only: "Solo banco",
+      },
+      colors = ["#0a967c", "#3473e6", "#9857d4", "#ee9950"],
+      cards = (a) =>
+        a
+          .map(
+            ([l, n, t]) =>
+              "<article><small>" +
+              l +
+              '</small><div class="num">' +
+              n +
+              "</div><small>" +
+              t +
+              "</small></article>",
+          )
+          .join(""),
+      tr = (a) =>
+        "<tr>" + a.map((v) => "<td>" + v + "</td>").join("") + "</tr>",
+      table = (h, b, f = "") =>
+        "<table><thead><tr>" +
+        h.map((t) => "<th>" + t + "</th>").join("") +
+        "</tr></thead><tbody>" +
+        b +
+        "</tbody><tfoot>" +
+        f +
+        "</tfoot></table>";
+    const start = $("from"),
+      end = $("to"),
+      first = d.daily[0].day,
+      last = d.daily.at(-1).day;
+    $("mode").textContent = d.demo
+      ? "Datos simulados · PEN"
+      : "Lote importado · PEN";
+    for (let c of [start, end]) {
+      c.min = first;
+      c.max = last;
+      c.onchange = render;
+    }
+    function filtered() {
+      return d.daily.filter((r) => r.day >= start.value && r.day <= end.value);
+    }
+    function render() {
+      const a = filtered();
+      $("empty").textContent = a.length
+        ? ""
+        : "Sin datos para estas fechas. Revisa el intervalo.";
+      $("results").hidden = !a.length;
+      $("csv").disabled = !a.length;
+      if (!a.length) return;
+      const n = sum(a, "operations"),
+        matched = sum(
+          a.filter((r) => r.status === "ok"),
+          "operations",
+        ),
+        open = n - matched;
+      $("cards").innerHTML = cards([
+        ["Operaciones", fmt(n), "Identificadores únicos"],
+        [
+          "Conciliadas",
+          fmt(matched),
+          ((matched / n) * 100).toFixed(2) + " % del total",
+        ],
+        ["Por revisar", fmt(open), "Faltantes o montos distintos"],
+        [
+          "Diferencia absoluta",
+          money(sum(a, "absolute_cents")),
+          "Sin compensar los signos",
+        ],
+      ]);
+      const days = {};
+      for (const r of a) days[r.day] = (days[r.day] || 0) + r.operations;
+      const entries = Object.entries(days),
+        max = Math.max(...Object.values(days));
+      $("bars").replaceChildren();
+      const tip = $("hint");
+      tip.textContent = "Selecciona una barra para ver ese día.";
+      const limit = Math.ceil(entries.length / 60);
+      for (let i = 0; i < entries.length; i += limit) {
+        const group = entries.slice(i, i + limit),
+          day = group[0][0],
+          until = group.at(-1)[0],
+          total = group.reduce((s, [, v]) => s + v, 0),
+          flag = group.some(([k]) => d.anomalies.includes(k));
+        const button = document.createElement("button");
+        button.className = "bar dot" + (flag ? " anomaly" : "");
+        button.style.height = (total / (max * limit)) * 100 + "%";
+        button.title =
+          date(day) +
+          (day === until ? "" : " – " + date(until)) +
+          " · " +
+          fmt(total) +
+          " operaciones" +
+          (flag ? " · Atípico" : "");
+        button.setAttribute("aria-label", button.title);
+        button.onfocus = button.onmouseenter = () =>
+          (tip.textContent = button.title);
+        button.onclick = () => {
+          start.value = day;
+          end.value = until;
+          render();
+        };
+        $("bars").append(button);
+      }
+      $("scale").innerHTML = [
+        ...new Set([
+          entries[0][0],
+          entries[Math.floor(entries.length / 2)][0],
+          entries.at(-1)[0],
+        ]),
+      ]
+        .map((v) => "<small>" + date(v) + "</small>")
+        .join("");
+      let acc = 0,
+        slices = [],
+        rows = "",
+        key = "";
+      function values(name, items) {
+        return tr([
+          name,
+          fmt(sum(items, "operations")),
+          ...[
+            "wallet_cents",
+            "bank_cents",
+            "delta_cents",
+            "absolute_cents",
+          ].map((k) => money(sum(items, k))),
+        ]);
+      }
+      Object.keys(states).forEach((s, i) => {
+        const subset = a.filter((r) => r.status === s),
+          m = sum(subset, "operations");
+        const label =
+          '<i class="dot" style="background:' +
+          colors[i] +
+          '"></i>' +
+          states[s];
+        rows += values(label, subset);
+        if (i) {
+          key +=
+            '<div class="row"><span>' +
+            label +
+            "</span><b>" +
+            fmt(m) +
+            "</b></div>";
+          if (open) {
+            let prev = acc;
+            acc += (m / open) * 100;
+            slices.push(colors[i] + " " + prev + "% " + acc + "%");
+          }
+        }
+      });
+      $("ring").style.background = open
+        ? "conic-gradient(" + slices.join(",") + ")"
+        : "#e0e9f3";
+      $("ring").innerHTML =
+        "<div><b>" + fmt(open) + "</b><small>casos</small></div>";
+      $("key").innerHTML = key;
+      $("balance").innerHTML = table(
+        [
+          "Estado",
+          "Operaciones",
+          "Billetera",
+          "Banco",
+          "Saldo neto",
+          "Dif. absoluta",
+        ],
+        rows,
+        values("Total", a),
+      );
+    }
+    $("reset").onclick = () => {
+      start.value = first;
+      end.value = last;
+      render();
+    };
+    $("reset").click();
+    const q = d.issues,
+      issues = Object.values(q).reduce((x, y) => x + y, 0);
+    $("quality").innerHTML = cards([
+      ["Billetera", fmt(d.input.wallet), "Filas leídas"],
+      ["Banco", fmt(d.input.bank), "Filas leídas"],
+      [
+        "Copias omitidas",
+        fmt(sum(d.daily, "duplicates")),
+        "En operaciones válidas",
+      ],
+      ["Cuarentena", fmt(issues), "Filas aisladas"],
+    ]);
+    const reasons = {
+      invalid_amount: "Importe inválido",
+      invalid_id: "Identificador inválido",
+      invalid_day: "Fecha inválida",
+      columns: "Columnas incorrectas",
+      conflict: "Versiones en conflicto",
+    };
+    $("causes").innerHTML = issues
+      ? table(
+          ["Motivo", "Filas"],
+          Object.keys(q)
+            .map((k) => tr([reasons[k], q[k]]))
+            .join(""),
+        )
+      : "Sin incidencias";
+    $("ml").textContent =
+      "Isolation Forest analiza el volumen, la proporción de diferencias y el importe absoluto por operación a partir de 14 días. Los resultados orientan la revisión y no confirman fraude. " +
+      (d.anomalies.map(date).join(" · ") || "Sin días señalados.");
+    $("examples").innerHTML = d.examples.length
+      ? table(
+          ["ID", "Día", "Estado", "Billetera", "Banco", "Saldo neto"],
+          d.examples
+            .map((r) =>
+              tr([
+                r.id,
+                date(r.day),
+                states[r.status],
+                ...["wallet_cents", "bank_cents", "delta_cents"].map((k) =>
+                  r[k] == null ? "—" : money(r[k]),
+                ),
+              ]),
+            )
+            .join(""),
+        )
+      : "Sin diferencias";
+    document.querySelectorAll("nav button").forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          document
+            .querySelectorAll("section")
+            .forEach((s, j) => (s.hidden = j !== i));
+          document.querySelector("nav .on").classList.remove("on");
+          b.classList.add("on");
+          $("csv").hidden = i !== 0;
+        }),
+    );
+    $("csv").onclick = () => {
+      const a = filtered(),
+        keys = Object.keys(a[0]);
+      const text = [
+        keys.join(","),
+        ...a.map((r) => keys.map((k) => r[k]).join(",")),
+      ].join("\r\n");
+      let link = document.createElement("a");
+      link.download = "conciliacion.csv";
+      link.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    };
+  </script>
+</html>

@@ -1,0 +1,44 @@
+name: dataflow
+services:
+  mart:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: dataflow
+      POSTGRES_USER: dataflow
+      POSTGRES_PASSWORD: ${MART_PASSWORD:-local_demo_only}
+    volumes:
+      - martdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dataflow -d dataflow"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+  batch:
+    build: .
+    depends_on:
+      mart:
+        condition: service_healthy
+    environment:
+      MART_DSN: "host=mart port=5432 dbname=dataflow user=dataflow"
+      PGPASSWORD: ${MART_PASSWORD:-local_demo_only}
+    command: ["python","-m","flow","--count","${ROWS:-30000}"]
+    volumes:
+      - lake:/app/work
+  dashboard:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:${DATAFLOW_PORT:-8088}:80"
+    depends_on:
+      batch:
+        condition: service_completed_successfully
+    volumes:
+      - lake:/lake:ro
+      - ./web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/"]
+      interval: 3s
+      timeout: 3s
+      retries: 12
+volumes:
+  martdata:
+  lake:

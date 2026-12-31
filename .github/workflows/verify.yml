@@ -1,0 +1,61 @@
+name: DataFlow
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  lakehouse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    services:
+      db:
+        image: postgres:16-alpine
+        ports: ["5432:5432"]
+        env:
+          POSTGRES_PASSWORD: ci_only
+        options: >-
+          --health-cmd pg_isready --health-interval 4s --health-timeout 4s --health-retries 12
+    env:
+      TEST_DSN: postgresql://postgres:ci_only@127.0.0.1/postgres
+      SPARK_LOCAL_IP: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: pip install -r requirements.txt pytest==8.4.2 coverage==7.18.1 ruff==0.17.8
+      - run: ruff check flow tests && ruff format --check flow tests
+      - run: |
+          python -m coverage run --source=flow -m flow.jars
+          python -m coverage run --append --source=flow -m pytest -q
+          python -m coverage report -m --fail-under=75
+          python -m coverage xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.xml
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker compose config -q && docker compose up -d --build --wait --wait-timeout 240
+      - run: |
+          docker compose logs batch
+          test "$(docker compose exec -T mart psql -U dataflow -Atc 'select sum(operations) from reconciliation_daily')" = 30150
+          curl -fsS http://127.0.0.1:8088/ -o DataFlow.html
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps --only-shell chromium
+          REPORT_URL=http://127.0.0.1:8088 python tests/browser.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DataFlow-offline
+          path: DataFlow.html
+      - if: failure()
+        run: docker compose logs --tail=100
+      - if: always()
+        run: docker compose down -v
