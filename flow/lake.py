@@ -110,12 +110,16 @@ def daily(detail):
 
 
 def run(spark, folder, lake):
+    return reconcile(spark, raw(spark, folder), lake)
+
+
+def reconcile(spark, events, lake):
     def materialize(df, table):
         path = f"{lake}/{table}"
         df.write.format("delta").mode("overwrite").save(path)
         return spark.read.format("delta").load(path)
 
-    bronze = materialize(raw(spark, folder), "bronze/events")
+    bronze = materialize(events, "bronze/events")
     counts = {r.source: r["count"] for r in bronze.groupBy("source").count().collect()}
     if set(counts) != {"wallet", "bank"}:
         raise ValueError("Se requieren ambos archivos con datos")
@@ -139,9 +143,11 @@ def run(spark, folder, lake):
         F.sum("wallet_cents").alias("w"),
         F.sum("bank_cents").alias("b"),
         F.sum("delta_cents").alias("diff"),
-        F.sum(F.when(F.col("status") == "ok", F.col("operations")).otherwise(0)).alias(
-            "matched"
-        ),
+        F.sum(
+            F.when(
+                F.col("status").isin("ok", "mismatch"), F.col("operations")
+            ).otherwise(0)
+        ).alias("paired"),
         F.countDistinct("day").alias("days"),
     ).first()
     quality = {
@@ -151,9 +157,8 @@ def run(spark, folder, lake):
         raise ValueError("Se esperan datos válidos de hasta 3660 días")
     if metrics.w - metrics.b != metrics.diff:
         raise ValueError("Descuadre de importes")
-    expected = metrics.ops + metrics.matched + metrics.copies + sum(quality.values())
+    expected = metrics.ops + metrics.paired + metrics.copies + sum(quality.values())
     # Both matched and unequal-amount pairs have two source rows.
-    expected += detail.where("status='mismatch'").count()
     if sum(counts.values()) != expected:
         raise ValueError("Descuadre de filas")
     gold = materialize(summary, "gold/daily")

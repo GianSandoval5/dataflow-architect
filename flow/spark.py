@@ -6,10 +6,19 @@ from pathlib import Path
 from pyspark.sql import SparkSession
 
 
-def session():
+def session(stream=False):
     jars = sorted(Path(os.getenv("DF_JARS", "jars")).resolve().glob("delta-*.jar"))
     if len(jars) != 2:
         raise RuntimeError("Faltan los dos JAR de Delta. Ejecuta python -m flow.jars")
+    if stream:
+        from .jars import STREAM
+
+        extras = [jars[0].parent / path.split("/")[-1] for path in STREAM]
+        if not all(j.is_file() for j in extras):
+            raise RuntimeError(
+                "Ejecuta python -m flow.jars para instalar los conectores"
+            )
+        jars.extend(extras)
     spark = (
         SparkSession.builder.appName("DataFlow")
         .master("local[2]")

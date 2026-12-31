@@ -1,5 +1,9 @@
 name: DataFlow
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    paths-ignore: ['**.md','docs/**','infra/**','cloud/**','.github/workflows/azure.yml','tests/azure.sql']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -7,6 +11,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     services:
+      kafka:
+        image: apache/kafka:3.9.1
+        ports: ["9092:9092"]
       db:
         image: postgres:16-alpine
         ports: ["5432:5432"]
@@ -27,11 +34,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - run: pip install -r requirements.txt pytest==8.4.2 coverage==7.18.1 ruff==0.17.8
+      - run: pip install -r requirements.txt pytest==8.4.2 coverage==7.18.1 ruff==0.17.8 confluent-kafka==2.12.2
       - run: ruff check flow tests && ruff format --check flow tests
       - run: |
           python -m coverage run --source=flow -m flow.jars
           python -m coverage run --append --source=flow -m pytest -q
+          PYTHONPATH=. python -m coverage run --append --source=flow tests/stream.py
           python -m coverage report -m --fail-under=75
           python -m coverage xml
       - uses: actions/upload-artifact@v4
@@ -55,7 +63,8 @@ jobs:
         with:
           name: DataFlow-offline
           path: DataFlow.html
+      - run: sh ops/archive.sh
       - if: failure()
         run: docker compose logs --tail=100
       - if: always()
-        run: docker compose down -v
+        run: ARCHIVE_SECRET=discard_ci_only docker compose -f compose.yaml -f archive.yaml down -v

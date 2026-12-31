@@ -54,7 +54,7 @@ resource "azurerm_databricks_access_connector" "uc" {
   identity { type = "SystemAssigned" }
 }
 resource "azurerm_role_assignment" "lake" {
-  scope                = azurerm_storage_container.data.resource_manager_id
+  scope                = azurerm_storage_container.data.id
   principal_id         = azurerm_databricks_access_connector.uc.identity[0].principal_id
   role_definition_name = "Storage Blob Data Contributor"
 }
